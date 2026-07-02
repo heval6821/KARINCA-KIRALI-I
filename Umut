@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AntWorld | Karınca Krallığı</title>
+    <style>
+        /* Ekran Ayarları ve Mavi Çizgi Engelleme */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        body {
+            background-color: #0d0d0d;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* 1. BEYAZ GİRİŞ EKRANI - LOGO VE YAZI */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 25px;
+            z-index: 9999;
+            transition: opacity 0.8s ease-in-out, visibility 0.8s;
+            cursor: pointer;
+        }
+
+        .splash-logo {
+            width: 160px;
+            height: 160px;
+            object-fit: contain;
+        }
+
+        /* JavaScript ile Tek Tek Basılacak Harf Düzeni */
+        .typing-container {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #0d0d0d;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .typing-container span {
+            opacity: 0;
+            display: inline-block;
+            transform: scale(0.5) translateY(10px);
+            animation: letterAppear 0.4s forwards cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes letterAppear {
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* 2. TURUNCU SES POPUP SİSTEMİ */
+        #voice-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: rgba(13, 13, 13, 0.96);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            z-index: 10005;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        #voice-modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .voice-wave-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 150px;
+            height: 150px;
+        }
+
+        .voice-pulse {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            background-color: #ff6b00;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            box-shadow: 0 0 25px rgba(255, 107, 0, 0.5);
+        }
+
+        .voice-pulse svg {
+            width: 40px;
+            height: 40px;
+            fill: #ffffff;
+        }
+
+        .wave {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            background-color: #ff6b00;
+            border-radius: 50%;
+            opacity: 0.6;
+            animation: soundWave 1.5s infinite linear;
+        }
+
+        .wave2 { animation-delay: 0.5s; }
+        .wave3 { animation-delay: 1s; }
+
+        @keyframes soundWave {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+
+        #voice-status {
+            color: #ff6b00;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        #voice-subtext {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        /* 3. TURUNCU KAREKOD POPUP SİSTEMİ */
+        #qr-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #qr-modal.active { opacity: 1; visibility: visible; }
+
+        .qr-modal-content {
+            background-color: #121212;
+            border: 3px solid #ff6b00;
+            border-radius: 12px;
+            padding: 25px;
+            width: 280px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.4);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        #qr-modal.active .qr-modal-content { transform: scale(1); }
+
+        .qr-image-wrapper {
+            width: 180px;
+            height: 180px;
+            margin: 15px auto;
+            background-color: #ffffff;
+            border: 2px solid #ff6b00;
+            border-radius: 6px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .qr-image-wrapper img { width: 100%; height: 100%; object-fit: contain; }
+        .qr-modal-content h3 { color: #ff6b00; font-size: 1.2rem; text-transform: uppercase; }
+        
+        /* INSTAGRAM LOGO VE YAZI DÜZENLEMESİ */
+        .ig-link-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .ig-link-container img { width: 22px; height: 22px; }
+        .ig-link-container p { font-size: 0.85rem; color: #fff; }
+
+        .close-modal-btn { position: absolute; top: 10px; right: 15px; color: #666; font-size: 1.5rem; font-weight: bold; cursor: pointer; }
+        .close-modal-btn:hover { color: #ff6b00; }
+
+        /* 4. ANA SİTE KATMANLARI */
+        #main-site {
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            padding-top: 85px;
+        }
+
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 75px;
+            background-color: #121212;
+            border-bottom: 2px solid #ff6b00;
+            display: flex;
+            align-items: center;
+            padding: 0 15px;
+            z-index: 100;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .logo-container img {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+        }
+
+        .search-container {
+            flex-grow: 1;
+            margin-left: 12px;
+            margin-right: 12px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 40px 10px 15px;
+            background-color: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .search-input:focus { border-color: #ff6b00; }
+
+        .mic-icon-btn {
+            position: absolute;
+            right: 6px;
+            background: transparent;
+            border: none;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .mic-icon {
+            width: 18px;
+            height: 18px;
+            fill: #666;
+            transition: fill 0.3s;
+        }
+
+        .search-input:focus ~ .mic-icon-btn .mic-icon { fill: #ff6b00; }
+
+        .qr-container {
+            width: 42px;
+            height: 42px;
+            border-radius: 6px;
+            border: 1px solid #ff6b00;
+            background-color: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .qr-icon { width: 24px; height: 24px; fill: #ff6b00; }
+
+        .control-panel {
+            max-width: 500px;
+            margin: 15px auto 10px auto;
+            padding: 0 15px;
+        }
+
+        .bize-ulasin-btn {
+            background-color: #ff6b00;
+            color: #fff;
+            border: none;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .content-section {
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 10px 15px 50px auto;
+        }
+
+        #ant-list-view {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .ant-frame {
+            background-color: #121212;
+            border: 2px solid #1f1f1f;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            aspect-ratio: 1 / 1.15;
+            transition: border-color 0.3s;
+        }
+
+        .ant-frame:hover { border-color: #ff6b00; }
+
+        .ant-image-slot {
+            width: 100%;
+            height: 60%;
+            background-color: #1a1a1a;
+            border: 1px dashed #333;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #444;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .ant-info { margin-top: 8px; }
+        .ant-info h3 { font-size: 1rem; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ant-price { font-size: 1.1rem; font-weight: bold; color: #ff6b00; margin-top: 2px; }
+
+        #social-contact-view {
+            display: none;
+            background-color: #121212;
+            border: 1px solid #ff6b00;
+            border-radius: 8px;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        #social-contact-view h2 { font-size: 1.3rem; margin-bottom: 20px; color: #ff6b00; }
+        .social-link { display: block; padding: 12px; margin-bottom: 12px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 0.95rem; }
+        .link-tiktok { background-color: #ffffff; color: #000000; }
+        .geri-btn { background-color: #333; color: #fff; border: none; padding: 8px 15px; margin-top: 15px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <img src="https://i.hizliresim.com/o66qtw5.png" class="splash-logo" alt="Logo">
+        <div class="typing-container" id="typingContainer">KARINCA KRALLIĞI</div>
+    </div>
+
+    <div id="voice-modal">
+        <div class="voice-wave-container">
+            <div class="wave wave1"></div>
+            <div class="wave wave2"></div>
+            <div class="wave wave3"></div>
+            <div class="voice-pulse">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                </svg>
+            </div>
+        </div>
+        <div id="voice-status">Dinleniyor...</div>
+        <div id="voice-subtext">Tıkladığınızda ses dinleyecek.</div>
+    </div>
+
+    <div id="qr-modal">
+        <div class="qr-modal-content">
+            <span class="close-modal-btn" id="closeModal">×</span>
+            <h3>Hızlı İletişim</h3>
+            <a href="https://www.instagram.com/karincakralligi2026" target="_blank">
+                <div class="qr-image-wrapper">
+                    <img src="https://i.hizliresim.com/2liug9w.png" alt="Instagram Karekod">
+                </div>
+            </a>
+            <div class="ig-link-container">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e7/Instagram_logo_2016.svg" alt="Instagram">
+                <p>Instagram'a buradan ulaşın</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-site">
+        <header>
+            <div class="logo-container">
+                <img src="https://i.hizliresim.com/o66qtw5.png" alt="Logo">
+            </div>
+
+            <div class="search-container">
+                <input type="text" class="search-input" placeholder="Cins ara..." id="searchBox">
+                <button class="mic-icon-btn" id="micBtn">
+                    <svg class="mic-icon" viewBox="0 0 24 24">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                </svg>
+                </button>
+            </div>
+
+            <div class="qr-container" id="qrBtn">
+                <svg class="qr-icon" viewBox="0 0 24 24">
+                    <path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13 1h2v5h-2zm3-3h2v3h-2zm-3 0h3v2h-3zm3 3h2v2h-2zm-3 4h3v2h-3zm0-3h2v2h-2zm3-1h2v2h-2z"/>
+                </svg>
+            </div>
+        </header>
+
+        <div class="control-panel">
+            <button class="bize-ulasin-btn" id="ulasinBtn">Bize Ulaşın</button>
+        </div>
+
+        <main class="content-section">
+            <div id="ant-list-view">
+                <div class="ant-frame">
+                    <div class="ant-image-slot">Fotoğraf Alanı</div>
+                    <div class="ant-info">
+                        <h3>Camponotus Sp.</h3>
+                        <div class="ant-price">350 TL</div>
+                    </div>
+                </div>
+                <div class="ant-frame">
+                    <div class="ant-image-slot">Fotoğraf Alanı</div>
+                    <div class="ant-info">
+                        <h3>Messor Sp.</h3>
+                        <div class="ant-price">250 TL</div>
+                    </div>
+                </div>
+                <div class="ant-frame">
+                    <div class="ant-image-slot">Fotoğraf Alanı</div>
+                    <div class="ant-info">
+                        <h3>Lasius Sp.</h3>
+                        <div class="ant-price">180 TL</div>
+                    </div>
+                </div>
+                <div class="ant-frame">
+                    <div class="ant-image-slot">Fotoğraf Alanı</div>
+                    <div class="ant-info">
+                        <h3>Tetramorium Sp.</h3>
+                        <div class="ant-price">150 TL</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="social-contact-view">
+                <h2>Resmi İletişim Kanallarımız</h2>
+                <a href="https://www.tiktok.com/@karincakrallii202" target="_blank" class="social-link link-tiktok">TikTok (@karincakrallii202)</a>
+                
+                <button class="geri-btn" id="geriBtn">← Geri Dön</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const container = document.getElementById('typingContainer');
+        const originalText = container.innerText;
+        container.innerHTML = '';
+        
+        [...originalText].forEach((harf, index) => {
+            const span = document.createElement('span');
+            span.innerText = harf === ' ' ? '\u00A0' : harf;
+            span.style.animationDelay = `${index * 0.08}s`;
+            container.appendChild(span);
+        });
+
+        function closeSplash() {
+            const splash = document.getElementById('splash-screen');
+            const main = document.getElementById('main-site');
+            splash.style.opacity = '0';
+            splash.style.visibility = 'hidden';
+            main.style.opacity = '1';
+        }
+
+        setTimeout(closeSplash, 2500);
+        document.getElementById('splash-screen').addEventListener('click', closeSplash);
+
+        const micBtn = document.getElementById('micBtn');
+        const voiceModal = document.getElementById('voice-modal');
+        const searchBox = document.getElementById('searchBox');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'tr-TR';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            micBtn.addEventListener('click', () => {
+                voiceModal.classList.add('active');
+                recognition.start();
+            });
+
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript;
+                searchBox.value = spokenText;
+                voiceModal.classList.remove('active');
+                recognition.stop();
+                filterList(spokenText.toLowerCase());
+            };
+
+            recognition.onerror = () => { voiceModal.classList.remove('active'); };
+            recognition.onend = () => { voiceModal.classList.remove('active'); };
+        } else {
+            micBtn.addEventListener('click', () => { alert("Tarayıcınız ses tanımayı desteklemiyor kral."); });
+        }
+
+        function filterList(text) {
+            const frames = document.querySelectorAll('.ant-frame');
+            frames.forEach(frame => {
+                const title = frame.querySelector('h3').innerText.toLowerCase();
+                if(title.indexOf(text) > -1) { frame.style.display = 'flex'; }
+                else { frame.style.display = 'none'; }
+            });
+        }
+
+        searchBox.addEventListener('keyup', (e) => { filterList(e.target.value.toLowerCase()); });
+
+        const qrBtn = document.getElementById('qrBtn');
+        const closeModal = document.getElementById('closeModal');
+        const qrModal = document.getElementById('qr-modal');
+
+        qrBtn.addEventListener('click', () => { qrModal.classList.add('active'); });
+        closeModal.addEventListener('click', () => { qrModal.classList.remove('active'); });
+        qrModal.addEventListener('click', (e) => { if(e.target === qrModal) qrModal.classList.remove('active'); });
+
+        const ulasinBtn = document.getElementById('ulasinBtn');
+        const geriBtn = document.getElementById('geriBtn');
+        const listView = document.getElementById('ant-list-view');
+        const contactView = document.getElementById('social-contact-view');
+
+        ulasinBtn.addEventListener('click', () => {
+            listView.style.display = 'none';
+            contactView.style.display = 'block';
+            ulasinBtn.style.display = 'none';
+        });
+
+        geriBtn.addEventListener('click', () => {
+            listView.style.display = 'grid';
+            contactView.style.display = 'none';
+            ulasinBtn.style.display = 'block';
+        });
+    </script>
+</body>
+</html>
